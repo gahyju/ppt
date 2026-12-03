@@ -20,17 +20,17 @@
             <div>
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
                     <label class="text-sm font-semibold text-slate-700">📁 PPT(.pptx) 또는 PDF(.pdf) 파일 업로드</label>
-                    <button type="button" onclick="loadSampleData()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded font-medium cursor-pointer">
+                    <button type="button" id="btn-sample" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded font-medium cursor-pointer">
                         🧪 샘플 데이터 채우기 (테스트용)
                     </button>
                 </div>
-                <input type="file" id="file-input" accept=".pdf,.pptx,.txt" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm mb-2 cursor-pointer" onchange="handleFileUpload(event)">
+                <input type="file" id="file-input" accept=".pdf,.pptx,.txt" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm mb-2 cursor-pointer">
                 <p id="file-status" class="text-xs font-semibold text-blue-600 mb-2 hidden"></p>
                 
                 <label class="block text-xs font-semibold text-slate-600 mb-1">추출된 텍스트 확인 (직접 수정 및 붙여넣기 가능)</label>
                 <textarea id="ppt-text" rows="6" placeholder="파일을 올리면 내용이 자동으로 추출됩니다. 직접 내용을 붙여넣어도 됩니다." class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-white"></textarea>
             </div>
-            <button type="button" onclick="startQuiz(5, '보통', null)" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition shadow-sm cursor-pointer">
+            <button type="button" id="btn-start-quiz" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition shadow-sm cursor-pointer">
                 🚀 진단 문제 생성하기
             </button>
         </div>
@@ -38,14 +38,14 @@
         <!-- 탭 및 콘텐츠 영역 -->
         <div id="app-content" class="hidden">
             <div class="flex border-b border-slate-200 mb-6">
-                <button type="button" onclick="switchTab('quiz')" id="tab-quiz-btn" class="py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600">📝 문제 풀기</button>
-                <button type="button" onclick="switchTab('analysis')" id="tab-analysis-btn" class="py-2 px-4 font-semibold text-slate-500 hover:text-slate-700">🗺️ 학습 분석 및 개념 지도</button>
+                <button type="button" id="tab-quiz-btn" class="py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600">📝 문제 풀기</button>
+                <button type="button" id="tab-analysis-btn" class="py-2 px-4 font-semibold text-slate-500 hover:text-slate-700">🗺️ 학습 분석 및 개념 지도</button>
             </div>
 
             <!-- 탭 1: 문제 풀기 -->
             <div id="tab-quiz" class="space-y-6">
                 <div id="quiz-container" class="space-y-4"></div>
-                <button type="button" onclick="submitQuiz()" class="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition cursor-pointer">
+                <button type="button" id="btn-submit-quiz" class="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition cursor-pointer">
                     정답 제출 및 채점하기
                 </button>
             </div>
@@ -73,15 +73,15 @@
                     <h3 class="font-bold text-blue-900">🎯 다음 학습 단계 선택</h3>
                     <div class="flex gap-6">
                         <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
-                            <input type="radio" name="next-action" value="summary" checked onchange="toggleActionView()"> 보완할 개념 정리
+                            <input type="radio" name="next-action" value="summary" checked> 보완할 개념 정리
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
-                            <input type="radio" name="next-action" value="quiz" onchange="toggleActionView()"> 문제 생성하기
+                            <input type="radio" name="next-action" value="quiz"> 문제 생성하기
                         </label>
                     </div>
 
                     <div id="action-summary-box">
-                        <button type="button" onclick="generateSummary()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">약점 개념 핵심 요약 보기</button>
+                        <button type="button" id="btn-summary" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">약점 개념 핵심 요약 보기</button>
                         <div id="summary-result" class="mt-4 text-slate-700 space-y-2 text-sm bg-white p-4 rounded-lg border border-slate-200 hidden"></div>
                     </div>
 
@@ -103,7 +103,7 @@
                                 </select>
                             </div>
                         </div>
-                        <button type="button" onclick="generateNextQuiz()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">맞춤형 문제 생성 시작</button>
+                        <button type="button" id="btn-next-quiz" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">맞춤형 문제 생성 시작</button>
                     </div>
                 </div>
             </div>
@@ -119,7 +119,6 @@
         let currentQuizData = [];
         let conceptStats = {};
 
-        // 1. 샘플 데이터 채우기
         function loadSampleData() {
             const sample = `광합성: 식물이 빛에너지를 이용해 이산화탄소와 물로부터 포도당을 합성하는 과정이다.
 세포호흡: 세포가 영양소를 분해하여 생명 활동에 필요한 ATP 에너지를 얻는 과정이다.
@@ -132,7 +131,6 @@
             statusEl.innerText = "✅ 샘플 데이터가 입력되었습니다. 아래 '진단 문제 생성하기' 버튼을 눌러보세요!";
         }
 
-        // 2. 파일 업로드 처리 (PDF 줄바꿈 보존 및 워커 폴백 포함)
         async function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -154,7 +152,6 @@
                     try {
                         pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                     } catch (workerErr) {
-                        // 외부 워커 차단 환경 대비 폴백
                         pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
                     }
 
@@ -171,7 +168,6 @@
                             if (!str || !str.trim()) continue;
                             const currentY = item.transform ? item.transform[5] : null;
 
-                            // Y좌표가 달라지면 줄바꿈으로 인식해 슬라이드 불릿 구조를 유지
                             if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 5) {
                                 if (currentLine.trim()) pageLines.push(currentLine.trim());
                                 currentLine = str;
@@ -180,4 +176,396 @@
                             }
                             lastY = currentY;
                         }
-                        if (
+                        if (currentLine.trim()) pageLines.push(currentLine.trim());
+
+                        if (pageLines.length > 0) {
+                            fullText += pageLines.join("\n") + "\n";
+                        }
+                    }
+
+                    if (!fullText.trim()) {
+                        statusEl.innerText = "⚠️ 이 PDF는 글자가 없는 '스캔 이미지' 파일입니다. 텍스트를 직접 복사해서 붙여넣어 주세요.";
+                    } else {
+                        textareaEl.value = fullText.trim();
+                        statusEl.innerText = `✅ PDF 텍스트 추출 성공! (총 ${pdf.numPages}페이지)`;
+                    }
+
+                } else if (fileName.endsWith('.pptx')) {
+                    if (!window.JSZip) {
+                        throw new Error("PPTX 분석 라이브러리를 불러오지 못했습니다.");
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const zip = await window.JSZip.loadAsync(arrayBuffer);
+                    let fullText = "";
+
+                    const slideFiles = Object.keys(zip.files)
+                        .filter(name => name.match(/^ppt\/slides\/slide\d+\.xml$/))
+                        .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+                    for (const slidePath of slideFiles) {
+                        const xmlText = await zip.files[slidePath].async("text");
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(xmlText, "application/xml");
+                        const paragraphs = xmlDoc.getElementsByTagName("a:p");
+
+                        for (let p of paragraphs) {
+                            const texts = p.getElementsByTagName("a:t");
+                            let line = "";
+                            for (let t of texts) {
+                                line += t.textContent;
+                            }
+                            if (line.trim()) {
+                                fullText += line.trim() + "\n";
+                            }
+                        }
+                    }
+
+                    if (!fullText.trim()) {
+                        statusEl.innerText = "⚠️ PPTX 파일 안에 텍스트가 없습니다.";
+                    } else {
+                        textareaEl.value = fullText.trim();
+                        statusEl.innerText = `✅ PPTX 텍스트 추출 성공! (총 ${slideFiles.length}슬라이드)`;
+                    }
+
+                } else if (fileName.endsWith('.txt')) {
+                    const text = await file.text();
+                    textareaEl.value = text;
+                    statusEl.innerText = "✅ 텍스트 파일 로드 완료!";
+                } else {
+                    statusEl.innerText = "⚠️ .pdf, .pptx, .txt 파일만 지원합니다.";
+                }
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = "❌ 오류 발생: " + err.message;
+            }
+        }
+
+        function parsePPTText(text) {
+            const normalized = text.replace(/([.?!])\s+/g, '$1\n');
+            const rawLines = normalized
+                .split(/\n+/)
+                .map(l => l.replace(/^[\d\.\-\*\•\▪\▶\(\)\s]+/, '').trim())
+                .filter(l => l.length >= 2);
+
+            const items = [];
+            const stopWords = new Set(["그림", "표", "예시", "참고", "주의", "따라서", "그러므로", "즉", "다음", "특징", "종류", "정의", "개요"]);
+
+            for (let i = 0; i < rawLines.length; i++) {
+                const line = rawLines[i];
+
+                const match = line.match(/^([^:\-–—]+)[:\-–—]\s*(.+)$/);
+                if (match && match[1].trim().length >= 2 && match[1].trim().length <= 25 && match[2].trim().length >= 4) {
+                    const concept = match[1].trim();
+                    if (!stopWords.has(concept)) {
+                        items.push({ concept: concept, desc: match[2].trim() });
+                        continue;
+                    }
+                }
+
+                const topicMatch = line.match(/^([가-힣a-zA-Z0-9\s\(\)]{2,18})(?:은|는|이란|란)\s+(.+)$/);
+                if (topicMatch && topicMatch[2].trim().length >= 4) {
+                    const concept = topicMatch[1].trim();
+                    if (!stopWords.has(concept)) {
+                        items.push({ concept: concept, desc: topicMatch[2].trim() });
+                        continue;
+                    }
+                }
+
+                if (line.length >= 2 && line.length <= 20 && i + 1 < rawLines.length && rawLines[i + 1].length >= 12) {
+                    const nextLine = rawLines[i + 1];
+                    if (!stopWords.has(line) && !nextLine.includes(':')) {
+                        items.push({ concept: line, desc: nextLine });
+                        i++;
+                        continue;
+                    }
+                }
+
+                if (line.length >= 10) {
+                    const words = line
+                        .split(/\s+/)
+                        .map(w => w.replace(/(은|는|이|가|을|를|의|에|로|으로|와|과)$/, '').replace(/[^가-힣a-zA-Z0-9]/g, ''))
+                        .filter(w => w.length >= 2 && !stopWords.has(w));
+                    if (words.length >= 2) {
+                        items.push({ concept: words[0], desc: line });
+                    }
+                }
+            }
+
+            const uniqueItems = [];
+            const seenDesc = new Set();
+            for (const item of items) {
+                if (!seenDesc.has(item.desc) && item.concept.length >= 2) {
+                    seenDesc.add(item.desc);
+                    uniqueItems.push(item);
+                }
+            }
+            return uniqueItems;
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startQuiz(num, difficulty, focusConcepts) {
+            try {
+                const pptText = document.getElementById('ppt-text').value.trim();
+                if (!pptText) {
+                    alert("내용이 비어있습니다. 파일을 올리거나 '샘플 데이터 채우기'를 눌러보세요!");
+                    return;
+                }
+
+                parsedConcepts = parsePPTText(pptText);
+                if (parsedConcepts.length === 0) {
+                    alert("문제를 출제할 수 있는 문장이 부족합니다. 내용을 더 길게 입력해 주세요.");
+                    return;
+                }
+
+                let pool = parsedConcepts;
+                if (focusConcepts && focusConcepts.length > 0) {
+                    const filtered = parsedConcepts.filter(item => focusConcepts.includes(item.concept));
+                    if (filtered.length > 0) pool = filtered;
+                }
+
+                const selectedItems = shuffle(pool).slice(0, Math.min(num, pool.length));
+                const allConcepts = [...new Set(parsedConcepts.map(i => i.concept))];
+
+                currentQuizData = selectedItems.map(item => {
+                    let questionText = "";
+                    let correctAnswer = item.concept;
+                    let distractors = shuffle(allConcepts.filter(c => c !== item.concept)).slice(0, 3);
+
+                    const fallbackDistractors = ["상호작용 원리", "구조적 특성", "핵심 메커니즘", "기본 구성요소"];
+                    let fbIdx = 0;
+                    while (distractors.length < 3) {
+                        const fb = fallbackDistractors[fbIdx % fallbackDistractors.length];
+                        if (!distractors.includes(fb) && fb !== correctAnswer) {
+                            distractors.push(fb);
+                        } else {
+                            distractors.push(`관련 개념 ${distractors.length + 1}`);
+                        }
+                        fbIdx++;
+                    }
+
+                    const escapedConcept = item.concept.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const regex = new RegExp(escapedConcept, 'g');
+
+                    if (difficulty === "쉬움") {
+                        questionText = `다음 설명에 해당하는 핵심 개념으로 알맞은 것은?\n👉 "${item.desc}"`;
+                    } else if (difficulty === "보통") {
+                        const maskedDesc = item.desc.includes(item.concept)
+                            ? item.desc.replace(regex, "[ ( ? ) ]")
+                            : item.desc;
+                        questionText = `다음 내용과 가장 관련이 깊은 핵심 개념은 무엇인가요?\n👉 "${maskedDesc}"`;
+                    } else {
+                        const maskedDesc = item.desc.includes(item.concept)
+                            ? item.desc.replace(regex, "OOO")
+                            : item.desc;
+                        questionText = `[심화] 아래 정의가 설명하는 대상(OOO)을 고르시오.\n👉 "${maskedDesc}"`;
+                    }
+
+                    const options = shuffle([correctAnswer, ...distractors]);
+                    const correctIndex = options.indexOf(correctAnswer);
+
+                    return {
+                        concept: item.concept,
+                        question_text: questionText,
+                        options: options,
+                        correct_index: correctIndex,
+                        explanation: `[${item.concept}] : ${item.desc}`
+                    };
+                });
+
+                renderQuiz();
+                const appContent = document.getElementById('app-content');
+                appContent.classList.remove('hidden');
+                switchTab('quiz');
+                appContent.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                alert("문제 생성 중 오류가 발생했습니다: " + error.message);
+            }
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+
+            currentQuizData.forEach((q, qIdx) => {
+                let html = `<div class="p-4 border border-slate-200 rounded-xl space-y-3 bg-white">
+                    <p class="font-semibold text-slate-800 whitespace-pre-line">Q${qIdx+1}. ${q.question_text}</p>
+                    <div class="space-y-2">`;
+                
+                q.options.forEach((opt, oIdx) => {
+                    html += `<label class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-blue-50 cursor-pointer border border-slate-100">
+                        <input type="radio" name="q_${qIdx}" value="${oIdx}" class="text-blue-600">
+                        <span class="text-sm text-slate-700">${opt}</span>
+                    </label>`;
+                });
+                html += `</div><div id="feedback_${qIdx}" class="hidden text-xs p-3 rounded-lg mt-2"></div></div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function submitQuiz() {
+            let allAnswered = true;
+            let score = 0;
+
+            currentQuizData.forEach((q, qIdx) => {
+                const selected = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+                if (!selected) allAnswered = false;
+            });
+
+            if (!allAnswered) {
+                alert("모든 문제를 풀어주세요!");
+                return;
+            }
+
+            currentQuizData.forEach((q, qIdx) => {
+                const selected = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+                const userAns = parseInt(selected.value, 10);
+                const concept = q.concept;
+
+                if (!conceptStats[concept]) {
+                    conceptStats[concept] = { total: 0, wrong: 0 };
+                }
+                conceptStats[concept].total += 1;
+
+                const fbBox = document.getElementById(`feedback_${qIdx}`);
+                fbBox.classList.remove('hidden');
+
+                if (userAns === q.correct_index) {
+                    score++;
+                    fbBox.className = "text-xs p-3 rounded-lg mt-2 bg-green-50 text-green-800 border border-green-200";
+                    fbBox.innerHTML = `✅ <b>정답입니다!</b><br>💡 해설: ${q.explanation}`;
+                } else {
+                    conceptStats[concept].wrong += 1;
+                    fbBox.className = "text-xs p-3 rounded-lg mt-2 bg-red-50 text-red-800 border border-red-200";
+                    fbBox.innerHTML = `❌ <b>오답입니다.</b> (정답: ${q.options[q.correct_index]})<br>💡 해설: ${q.explanation}`;
+                }
+            });
+
+            alert(`채점 완료! 총 ${currentQuizData.length}문제 중 ${score}문제를 맞혔습니다.\n상단의 '🗺️ 학습 분석 및 개념 지도' 탭에서 결과를 확인해 보세요!`);
+            updateAnalysisView();
+        }
+
+        function updateAnalysisView() {
+            const weakList = document.getElementById('weak-concepts-list');
+            const strongList = document.getElementById('strong-concepts-list');
+            const mapContainer = document.getElementById('concept-map');
+
+            weakList.innerHTML = '';
+            strongList.innerHTML = '';
+            mapContainer.innerHTML = '';
+
+            let hasWeak = false;
+            let hasStrong = false;
+
+            const sortedEntries = Object.entries(conceptStats).sort((a, b) => b[1].wrong - a[1].wrong);
+
+            for (const [concept, data] of sortedEntries) {
+                if (data.wrong > 0) {
+                    hasWeak = true;
+                    weakList.innerHTML += `<p>• <b>${concept}</b>: 총 ${data.total}문제 중 <b>${data.wrong}문제 오답</b></p>`;
+                } else {
+                    hasStrong = true;
+                    strongList.innerHTML += `<p>• <b>${concept}</b>: ${data.total}문제 모두 정답</p>`;
+                }
+
+                const wrongCount = data.wrong;
+                let bgColor = "bg-green-100 text-green-800 border-green-300";
+                let sizeClass = "px-3 py-2 text-xs";
+                if (wrongCount >= 2) {
+                    bgColor = "bg-red-500 text-white border-red-600 font-bold shadow-md";
+                    sizeClass = "px-5 py-3 text-base";
+                } else if (wrongCount === 1) {
+                    bgColor = "bg-amber-400 text-white border-amber-500 font-semibold shadow-sm";
+                    sizeClass = "px-4 py-2.5 text-sm";
+                }
+
+                mapContainer.innerHTML += `<div class="rounded-2xl border transition-all ${bgColor} ${sizeClass} text-center">
+                    ${concept}<br><span class="text-[11px] opacity-90">오답 ${wrongCount}회 / 총 ${data.total}회</span>
+                </div>`;
+            }
+
+            if (!hasWeak) weakList.innerHTML = `<p class="text-slate-500">틀린 개념이 없습니다! 완벽합니다.</p>`;
+            if (!hasStrong) strongList.innerHTML = `<p class="text-slate-500">아직 모두 맞힌 강점 개념이 없습니다.</p>`;
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'quiz') {
+                document.getElementById('tab-quiz').classList.remove('hidden');
+                document.getElementById('tab-analysis').classList.add('hidden');
+                document.getElementById('tab-quiz-btn').className = "py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600";
+                document.getElementById('tab-analysis-btn').className = "py-2 px-4 font-semibold text-slate-500 hover:text-slate-700";
+            } else {
+                document.getElementById('tab-quiz').classList.add('hidden');
+                document.getElementById('tab-analysis').classList.remove('hidden');
+                document.getElementById('tab-analysis-btn').className = "py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600";
+                document.getElementById('tab-quiz-btn').className = "py-2 px-4 font-semibold text-slate-500 hover:text-slate-700";
+            }
+        }
+
+        function toggleActionView() {
+            const action = document.querySelector('input[name="next-action"]:checked').value;
+            if (action === 'summary') {
+                document.getElementById('action-summary-box').classList.remove('hidden');
+                document.getElementById('action-quiz-box').classList.add('hidden');
+            } else {
+                document.getElementById('action-summary-box').classList.add('hidden');
+                document.getElementById('action-quiz-box').classList.remove('hidden');
+            }
+        }
+
+        function generateSummary() {
+            const weakConcepts = Object.keys(conceptStats).filter(c => conceptStats[c].wrong > 0);
+            const summaryResult = document.getElementById('summary-result');
+            summaryResult.classList.remove('hidden');
+
+            if (weakConcepts.length === 0) {
+                summaryResult.innerHTML = "<p class='text-green-700 font-semibold'>🎉 보완할 약점 개념이 없습니다! '문제 생성하기'에서 난이도를 높여 도전해 보세요.</p>";
+                return;
+            }
+
+            let html = "<h4 class='font-bold text-slate-800 mb-2'>📖 취약 개념 핵심 정리 노트</h4><ul class='space-y-2 list-disc pl-5'>";
+            weakConcepts.forEach(wc => {
+                const matched = parsedConcepts.filter(p => p.concept === wc);
+                matched.forEach(m => {
+                    html += `<li><span class="font-bold text-red-600">${m.concept}</span>: ${m.desc}</li>`;
+                });
+            });
+            html += "</ul>";
+            summaryResult.innerHTML = html;
+        }
+
+        function generateNextQuiz() {
+            const focusType = document.getElementById('focus-type').value;
+            const difficulty = document.getElementById('difficulty').value;
+
+            let targetConcepts = [];
+            for (const [c, d] of Object.entries(conceptStats)) {
+                if (focusType === 'weak' && d.wrong > 0) targetConcepts.push(c);
+                if (focusType === 'strong' && d.wrong === 0) targetConcepts.push(c);
+            }
+
+            startQuiz(5, difficulty, targetConcepts.length > 0 ? targetConcepts : null);
+        }
+
+        // 버튼 이벤트 안전 연결
+        document.getElementById('btn-sample').addEventListener('click', loadSampleData);
+        document.getElementById('file-input').addEventListener('change', handleFileUpload);
+        document.getElementById('btn-start-quiz').addEventListener('click', () => startQuiz(5, '보통', null));
+        document.getElementById('tab-quiz-btn').addEventListener('click', () => switchTab('quiz'));
+        document.getElementById('tab-analysis-btn').addEventListener('click', () => switchTab('analysis'));
+        document.getElementById('btn-submit-quiz').addEventListener('click', submitQuiz);
+        document.getElementById('btn-summary').addEventListener('click', generateSummary);
+        document.getElementById('btn-next-quiz').addEventListener('click', generateNextQuiz);
+        document.querySelectorAll('input[name="next-action"]').forEach(radio => {
+            radio.addEventListener('change', toggleActionView);
+        });
+    </script>
+</body>
+</html>

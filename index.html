@@ -3,34 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 맞춤형 학습 튜터</title>
+    <title>AI PPT 기반 맞춤형 학습 튜터</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 min-h-screen p-4 sm:p-8">
     <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-8">
-        <h1 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-            🎓 AI PPT 기반 맞춤형 문제 생성 & 취약 개념 지도
+        <h1 class="text-2xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+            🎓 PPT 기반 맞춤형 문제 생성 & 취약 개념 지도
         </h1>
+        <p class="text-sm text-slate-500 mb-6">API 키 없이 PPT 내용만으로 핵심 개념 문제를 자동 생성하고 오답 지도를 만들어줍니다.</p>
 
-        <!-- 설정 영역 -->
-        <div id="setup-section" class="space-y-4 mb-8 p-4 bg-slate-100 rounded-xl">
+        <!-- 설정 영역 (API 키 제거됨) -->
+        <div id="setup-section" class="space-y-4 mb-8 p-5 bg-slate-100 rounded-xl">
             <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Gemini API Key</label>
-                <input type="password" id="api-key" placeholder="API Key를 입력하세요" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <label class="block text-sm font-semibold text-slate-700 mb-2">PPT 텍스트 내용 붙여넣기</label>
+                <textarea id="ppt-text" rows="7" placeholder="PPT 슬라이드의 내용을 복사해서 붙여넣으세요.&#10;예시)&#10;광합성: 식물이 빛에너지를 이용해 이산화탄소와 물로부터 포도당을 합성하는 과정이다.&#10;세포호흡: 세포가 영양소를 분해하여 생명 활동에 필요한 에너지를 얻는 과정이다.&#10;미토콘드리아: 세포호흡이 일어나는 세포 소기관으로 에너지를 생산한다.&#10;엽록체: 식물 세포에만 존재하며 광합성이 일어나는 장소이다." class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"></textarea>
+                <p class="text-xs text-slate-500 mt-1">💡 팁: '개념: 설명' 형태나 정의가 포함된 문장이 많을수록 더 정확한 문제가 출제됩니다.</p>
             </div>
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">PPT 텍스트 내용 붙여넣기 (또는 요약 내용)</label>
-                <textarea id="ppt-text" rows="5" placeholder="PPT에 작성된 강의 텍스트 전체를 복사해서 붙여넣으세요..." class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
-            </div>
-            <button onclick="startQuiz(5, '보통', null)" class="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition">
+            <button onclick="startQuiz(5, '보통', null)" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition shadow-sm">
                 🚀 PPT 분석 및 진단 문제 생성하기
             </button>
-        </div>
-
-        <!-- 로딩 표시 -->
-        <div id="loading" class="hidden text-center py-12">
-            <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"></div>
-            <p class="text-slate-600 mt-2">AI가 문제를 분석하고 생성 중입니다...</p>
         </div>
 
         <!-- 탭 및 콘텐츠 영역 -->
@@ -43,11 +35,138 @@
 
             <!-- 탭 1: 문제 풀기 -->
             <div id="tab-quiz" class="space-y-6">
-                <div id="quiz-container"></div>
+                <div id="quiz-container" class="space-y-4"></div>
                 <button onclick="submitQuiz()" class="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition">
                     정답 제출 및 채점하기
                 </button>
             </div>
 
             <!-- 탭 2: 학습 분석 및 개념 지도 -->
-            <div id="tab-analysis" class="hidden space-y-6
+            <div id="tab-analysis" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-red-50 border border-red-200 rounded-xl">
+                        <h3 class="font-bold text-red-700 mb-2">🚨 보완이 필요한 약점 개념</h3>
+                        <div id="weak-concepts-list" class="space-y-1 text-sm text-red-900"></div>
+                    </div>
+                    <div class="p-4 bg-green-50 border border-green-200 rounded-xl">
+                        <h3 class="font-bold text-green-700 mb-2">💪 강점 개념</h3>
+                        <div id="strong-concepts-list" class="space-y-1 text-sm text-green-900"></div>
+                    </div>
+                </div>
+
+                <!-- 오답 개념 지도 -->
+                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                    <h3 class="font-bold text-slate-800 mb-1">🗺️ 누적 오답 개념 지도</h3>
+                    <p class="text-xs text-slate-500 mb-4">오답이 많이 발생한 개념일수록 크기가 커지고 붉은색으로 표시됩니다.</p>
+                    <div id="concept-map" class="flex flex-wrap gap-4 items-center justify-center p-6 bg-white rounded-lg border border-slate-200 min-h-[160px]"></div>
+                </div>
+
+                <!-- 다음 학습 단계 선택 -->
+                <div class="p-5 bg-blue-50 border border-blue-200 rounded-xl space-y-4">
+                    <h3 class="font-bold text-blue-900">🎯 다음 학습 단계 선택</h3>
+                    <div class="flex gap-6">
+                        <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
+                            <input type="radio" name="next-action" value="summary" checked onchange="toggleActionView()"> 보완할 개념 정리
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
+                            <input type="radio" name="next-action" value="quiz" onchange="toggleActionView()"> 문제 생성하기
+                        </label>
+                    </div>
+
+                    <div id="action-summary-box">
+                        <button onclick="generateSummary()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold">약점 개념 핵심 요약 보기</button>
+                        <div id="summary-result" class="mt-4 text-slate-700 space-y-2 text-sm bg-white p-4 rounded-lg border border-slate-200 hidden"></div>
+                    </div>
+
+                    <div id="action-quiz-box" class="hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">출제 방향</label>
+                                <select id="focus-type" class="w-full p-2 border border-slate-300 rounded-lg text-sm bg-white">
+                                    <option value="weak">약점인 문제 보완</option>
+                                    <option value="strong">강점인 문제 복습</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">난이도</label>
+                                <select id="difficulty" class="w-full p-2 border border-slate-300 rounded-lg text-sm bg-white">
+                                    <option value="쉬움">쉬움</option>
+                                    <option value="보통" selected>보통</option>
+                                    <option value="어려움">어려움</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="generateNextQuiz()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold">맞춤형 문제 생성 시작</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let parsedConcepts = []; // [{ concept: "개념", desc: "설명" }]
+        let currentQuizData = [];
+        let conceptStats = {};
+
+        // PPT 텍스트에서 핵심 개념과 설명 추출하는 자체 분석 엔진
+        function parsePPTText(text) {
+            const lines = text.split(/\n+/).map(l => l.trim()).filter(l => l.length > 5);
+            const items = [];
+
+            lines.forEach(line => {
+                // 1. "개념 : 설명" 또는 "개념 - 설명" 형태 분리
+                let match = line.match(/^([^:\-–—]+)[:\-–—]\s*(.+)$/);
+                if (match && match[1].trim().length <= 20 && match[2].trim().length >= 5) {
+                    items.push({
+                        concept: match[1].trim().replace(/^[\d\.\-\*\•\s]+/, ''),
+                        desc: match[2].trim()
+                    });
+                } else {
+                    // 2. 일반 문장에서 주어/핵심 명사구 추출 ("~은/는 ~이다" 패턴)
+                    let topicMatch = line.match(/^([가-힣a-zA-Z0-9\s\(\)]{2,15})(?:은|는|이란|란)\s+(.+)$/);
+                    if (topicMatch) {
+                        items.push({
+                            concept: topicMatch[1].trim().replace(/^[\d\.\-\*\•\s]+/, ''),
+                            desc: topicMatch[2].trim()
+                        });
+                    }
+                }
+            });
+
+            // 만약 패턴 매칭이 4개 미만이면 문장 단위로 자동 분리하여 개념 추출
+            if (items.length < 4) {
+                const sentences = text.split(/[.?!]\s+|\n+/).map(s => s.trim()).filter(s => s.length > 10);
+                sentences.forEach((s, idx) => {
+                    const words = s.split(/\s+/);
+                    const keyword = words[0].replace(/[^가-힣a-zA-Z0-9]/g, '') || `핵심개념 ${idx + 1}`;
+                    if (!items.some(item => item.desc === s)) {
+                        items.push({
+                            concept: keyword,
+                            desc: s
+                        });
+                    }
+                });
+            }
+
+            return items;
+        }
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(num, difficulty, focusConcepts) {
+            const pptText = document.getElementById('ppt-text').value.trim();
+            if (!pptText) {
+                alert("PPT 내용을 먼저 붙여넣어 주세요!");
+                return;
+            }
+
+            parsedConcepts = parsePPTText(pptText);
+            if (parsedConcepts.length < 2) {
+                alert("문제를 만들 수 있는 문장이 부족합니다. PPT 내용을 조금 더 길게 넣어주세요.");
+                return;
+            }
+
+            // 출제 대상 개념 필터링
+            let pool = parsed

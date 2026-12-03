@@ -1,297 +1,53 @@
-import streamlit as st
-from pptx import Presentation
-from google import genai
-from google.genai import types
-from pydantic import BaseModel, Field
-import networkx as nx
-import matplotlib.pyplot as plt
-import matplotlib.font_manager as fm
-import platform
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 맞춤형 학습 튜터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 sm:p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+        <h1 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+            🎓 AI PPT 기반 맞춤형 문제 생성 & 취약 개념 지도
+        </h1>
 
-# --- 한글 폰트 설정 (개념 지도 깨짐 방지) ---
-def set_korean_font():
-    system = platform.system()
-    if system == 'Windows':
-        plt.rc('font', family='Malgun Gothic')
-    elif system == 'Darwin':  # Mac
-        plt.rc('font', family='AppleGothic')
-    else:  # Linux / Colab 등
-        plt.rc('font', family='NanumGothic')
-    plt.rcParams['axes.unicode_minus'] = False
+        <!-- 설정 영역 -->
+        <div id="setup-section" class="space-y-4 mb-8 p-4 bg-slate-100 rounded-xl">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Gemini API Key</label>
+                <input type="password" id="api-key" placeholder="API Key를 입력하세요" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">PPT 텍스트 내용 붙여넣기 (또는 요약 내용)</label>
+                <textarea id="ppt-text" rows="5" placeholder="PPT에 작성된 강의 텍스트 전체를 복사해서 붙여넣으세요..." class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+            </div>
+            <button onclick="startQuiz(5, '보통', null)" class="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition">
+                🚀 PPT 분석 및 진단 문제 생성하기
+            </button>
+        </div>
 
-set_korean_font()
+        <!-- 로딩 표시 -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent"></div>
+            <p class="text-slate-600 mt-2">AI가 문제를 분석하고 생성 중입니다...</p>
+        </div>
 
-# --- AI 응답 구조 정의 (Pydantic) ---
-class Question(BaseModel):
-    concept: str = Field(description="이 문제가 다루는 핵심 개념 이름 (단어 또는 짧은 구)")
-    question_text: str = Field(description="문제 내용")
-    options: list[str] = Field(description="4개의 객관식 보기")
-    correct_index: int = Field(description="정답 보기의 인덱스 (0, 1, 2, 3 중 하나)")
-    explanation: str = Field(description="정답 및 오답에 대한 상세 해설")
+        <!-- 탭 및 콘텐츠 영역 -->
+        <div id="app-content" class="hidden">
+            <!-- 탭 버튼 -->
+            <div class="flex border-b border-slate-200 mb-6">
+                <button onclick="switchTab('quiz')" id="tab-quiz-btn" class="py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600">📝 문제 풀기</button>
+                <button onclick="switchTab('analysis')" id="tab-analysis-btn" class="py-2 px-4 font-semibold text-slate-500 hover:text-slate-700">🗺️ 학습 분석 및 개념 지도</button>
+            </div>
 
-class QuizSet(BaseModel):
-    questions: list[Question]
+            <!-- 탭 1: 문제 풀기 -->
+            <div id="tab-quiz" class="space-y-6">
+                <div id="quiz-container"></div>
+                <button onclick="submitQuiz()" class="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition">
+                    정답 제출 및 채점하기
+                </button>
+            </div>
 
-# --- PPT 텍스트 추출 함수 ---
-def extract_text_from_pptx(file):
-    prs = Presentation(file)
-    full_text = []
-    for i, slide in enumerate(prs.slides):
-        slide_text = [f"[슬라이드 {i+1}]"]
-        for shape in slide.shapes:
-            if hasattr(shape, "text") and shape.text.strip():
-                slide_text.append(shape.text.strip())
-        full_text.append("\n".join(slide_text))
-    return "\n\n".join(full_text)
-
-# --- AI 문제 생성 함수 ---
-def generate_quiz(api_key, ppt_text, target_concepts=None, difficulty="보통", num_questions=5):
-    client = genai.Client(api_key=api_key)
-    
-    focus_instruction = ""
-    if target_concepts:
-        focus_instruction = f"특히 다음 개념들을 집중적으로 다루어 문제를 출제해 주세요: {', '.join(target_concepts)}."
-    
-    prompt = f"""
-    당신은 교육 전문가입니다. 아래 제공된 PPT 강의 자료를 바탕으로 객관식 문제를 {num_questions}개 출제해 주세요.
-    
-    [출제 조건]
-    - 난이도: {difficulty}
-    - {focus_instruction}
-    - 각 문제는 명확한 '핵심 개념(concept)' 태그를 가져야 합니다. 개념 이름은 일관성 있게 간결한 명사형으로 작성하세요.
-    - 보기는 반드시 4개여야 합니다.
-    
-    [PPT 자료]
-    {ppt_text[:15000]} 
-    """
-    
-    response = client.models.generate_content(
-        model='gemini-2.5-flash',
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=QuizSet,
-            temperature=0.7,
-        ),
-    )
-    return QuizSet.model_validate_json(response.text)
-
-# --- AI 보완 개념 정리 함수 ---
-def generate_concept_summary(api_key, ppt_text, weak_concepts):
-    client = genai.Client(api_key=api_key)
-    prompt = f"""
-    학생이 아래 개념들에 대해 문제를 틀렸습니다: {', '.join(weak_concepts)}
-    제공된 PPT 자료를 바탕으로, 학생이 이해하기 쉽게 각 취약 개념의 핵심 원리, 예시, 암기 팁을 정리해 주세요.
-    
-    [PPT 자료]
-    {ppt_text[:15000]}
-    """
-    response = client.models.generate_content(
-        model='gemini-2.5-flash',
-        contents=prompt,
-    )
-    return response.text
-
-# --- 오답 개념 지도 시각화 함수 ---
-def draw_concept_map(stats):
-    G = nx.Graph()
-    central_node = "학습 주제 (PPT)"
-    G.add_node(central_node, size=2500, color="#4A90E2")
-    
-    for concept, data in stats.items():
-        wrong_count = data['wrong']
-        total_count = data['total']
-        accuracy = ((total_count - wrong_count) / total_count) * 100
-        
-        label = f"{concept}\n(오답: {wrong_count}회 / 정답률: {accuracy:.0f}%)"
-        
-        if wrong_count >= 2:
-            color = "#FF4B4B"  # 매우 취약 (빨강)
-            size = 2000 + (wrong_count * 400)
-        elif wrong_count == 1:
-            color = "#FFA500"  # 주의 필요 (주황)
-            size = 1800
-        else:
-            color = "#2ECC71"  # 강점 개념 (초록)
-            size = 1400
-            
-        G.add_node(label, size=size, color=color)
-        G.add_edge(central_node, label, weight=wrong_count + 1)
-
-    pos = nx.spring_layout(G, seed=42, k=0.8)
-    
-    fig, ax = plt.subplots(figsize=(10, 6))
-    node_colors = [nx.get_node_attributes(G, 'color')[node] for node in G.nodes()]
-    node_sizes = [nx.get_node_attributes(G, 'size')[node] for node in G.nodes()]
-    
-    nx.draw_networkx_edges(G, pos, alpha=0.4, width=2, edge_color="#CCCCCC", ax=ax)
-    nx.draw_networkx_nodes(G, pos, node_color=node_colors, node_size=node_sizes, alpha=0.9, ax=ax)
-    nx.draw_networkx_labels(G, pos, font_size=9, font_weight="bold", ax=ax)
-    
-    ax.set_title("개념별 오답 및 이해도 지도 (빨간색/크기가 클수록 오답이 많은 개념)", fontsize=13, pad=15)
-    ax.axis("off")
-    return fig
-
-# ==========================================
-# Streamlit UI 및 상태 관리
-# ==========================================
-st.set_page_config(page_title="AI 맞춤형 PPT 학습 튜터", layout="wide")
-
-if "ppt_text" not in st.session_state:
-    st.session_state.ppt_text = ""
-if "current_quiz" not in st.session_state:
-    st.session_state.current_quiz = None
-if "quiz_submitted" not in st.session_state:
-    st.session_state.quiz_submitted = False
-if "concept_stats" not in st.session_state:
-    st.session_state.concept_stats = {}
-
-with st.sidebar:
-    st.header("1. 설정 및 자료 업로드")
-    api_key = st.text_input("Gemini API Key 입력", type="password", help="Google AI Studio에서 발급받은 키를 입력하세요.")
-    uploaded_file = st.file_uploader("PPT 파일 업로드 (.pptx)", type=["pptx"])
-    
-    if uploaded_file and st.button("PPT 분석 및 첫 문제 생성"):
-        if not api_key:
-            st.error("API Key를 먼저 입력해주세요.")
-        else:
-            with st.spinner("PPT 내용을 추출하고 첫 진단 문제를 생성 중입니다..."):
-                st.session_state.ppt_text = extract_text_from_pptx(uploaded_file)
-                st.session_state.concept_stats = {}
-                st.session_state.current_quiz = generate_quiz(api_key, st.session_state.ppt_text, difficulty="보통", num_questions=5)
-                st.session_state.quiz_submitted = False
-                st.rerun()
-
-st.title("🎓 AI PPT 기반 맞춤형 문제 생성 & 취약 개념 지도")
-
-if not st.session_state.ppt_text:
-    st.info("👈 왼쪽 사이드바에서 Gemini API Key를 입력하고 PPT(.pptx) 파일을 업로드해 주세요.")
-    st.stop()
-
-tab1, tab2 = st.tabs(["📝 문제 풀기", "🗺️ 학습 분석 및 개념 지도"])
-
-with tab1:
-    if st.session_state.current_quiz:
-        questions = st.session_state.current_quiz.questions
-        st.subheader(f"총 {len(questions)}개의 문제가 출제되었습니다.")
-        
-        with st.form("quiz_form"):
-            user_answers = []
-            for idx, q in enumerate(questions):
-                st.markdown(f"**Q{idx+1}. [{q.concept}] {q.question_text}**")
-                choice = st.radio(
-                    f"보기 선택 (Q{idx+1})",
-                    options=range(len(q.options)),
-                    format_func=lambda x: q.options[x],
-                    key=f"q_{idx}",
-                    label_visibility="collapsed"
-                )
-                user_answers.append(choice)
-                st.divider()
-            
-            submitted = st.form_submit_button("정답 제출 및 채점하기")
-            
-            if submitted and not st.session_state.quiz_submitted:
-                st.session_state.quiz_submitted = True
-                for idx, q in enumerate(questions):
-                    concept = q.concept
-                    if concept not in st.session_state.concept_stats:
-                        st.session_state.concept_stats[concept] = {"total": 0, "wrong": 0}
-                    
-                    st.session_state.concept_stats[concept]["total"] += 1
-                    if user_answers[idx] != q.correct_index:
-                        st.session_state.concept_stats[concept]["wrong"] += 1
-                st.rerun()
-
-        if st.session_state.quiz_submitted:
-            st.success("채점이 완료되었습니다! 아래 해설을 확인하고 '학습 분석 및 개념 지도' 탭으로 이동하세요.")
-            for idx, q in enumerate(questions):
-                user_choice = st.session_state[f"q_{idx}"]
-                is_correct = (user_choice == q.correct_index)
-                
-                if is_correct:
-                    st.markdown(f"✅ **Q{idx+1} 정답!** (개념: `{q.concept}`)")
-                else:
-                    st.markdown(f"❌ **Q{idx+1} 오답** (개념: `{q.concept}`) - 내 선택: {q.options[user_choice]} / **정답: {q.options[q.correct_index]}**")
-                st.info(f"💡 해설: {q.explanation}")
-
-with tab2:
-    stats = st.session_state.concept_stats
-    if not stats:
-        st.warning("아직 푼 문제가 없습니다. '문제 풀기' 탭에서 먼저 문제를 풀어주세요.")
-    else:
-        weak_concepts = [c for c, d in stats.items() if d['wrong'] > 0]
-        strong_concepts = [c for c, d in stats.items() if d['wrong'] == 0]
-        weak_concepts.sort(key=lambda c: stats[c]['wrong'], reverse=True)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.error("🚨 보완이 필요한 약점 개념 (오답 발생)")
-            if weak_concepts:
-                for c in weak_concepts:
-                    st.write(f"- **{c}**: 총 {stats[c]['total']}문제 중 **{stats[c]['wrong']}문제 오답**")
-            else:
-                st.write("틀린 문제가 없습니다! 완벽합니다.")
-                
-        with col2:
-            st.success("💪 강점 개념 (모두 정답)")
-            if strong_concepts:
-                for c in strong_concepts:
-                    st.write(f"- **{c}**: {stats[c]['total']}문제 모두 정답")
-            else:
-                st.write("아직 완벽하게 맞힌 개념이 없습니다.")
-
-        st.divider()
-
-        st.subheader("🗺️ 누적 오답 개념 지도")
-        fig = draw_concept_map(stats)
-        st.pyplot(fig)
-
-        st.divider()
-
-        st.subheader("🎯 다음 학습 단계 선택")
-        action = st.radio(
-            "원하는 학습 방식을 선택하세요:",
-            ["보완할 개념 정리", "문제 생성하기"],
-            horizontal=True
-        )
-
-        if action == "보완할 개념 정리":
-            if not weak_concepts:
-                st.info("현재 보완할 약점 개념이 없습니다. '문제 생성하기'를 통해 더 어려운 난이도에 도전해 보세요!")
-            else:
-                if st.button("약점 개념 핵심 요약 생성하기"):
-                    with st.spinner("AI가 틀린 개념을 분석하여 요약 노트를 작성 중입니다..."):
-                        summary = generate_concept_summary(api_key, st.session_state.ppt_text, weak_concepts)
-                        st.markdown("### 📖 맞춤형 취약 개념 보완 노트")
-                        st.markdown(summary)
-
-        elif action == "문제 생성하기":
-            c1, c2 = st.columns(2)
-            with c1:
-                focus_type = st.selectbox(
-                    "출제 방향 선택",
-                    ["약점인 문제 보완", "강점인 문제 복습"]
-                )
-            with c2:
-                difficulty = st.selectbox(
-                    "난이도 선택",
-                    ["쉬움", "보통", "어려움"],
-                    index=1
-                )
-            
-            if st.button("맞춤형 문제 생성 시작"):
-                target = weak_concepts if focus_type == "약점인 문제 보완" else strong_concepts
-                if not target:
-                    st.warning(f"현재 분류된 '{focus_type}' 대상 개념이 없어 전체 범위에서 출제합니다.")
-                
-                with st.spinner(f"'{focus_type}' ({difficulty} 난이도) 문제를 생성 중입니다..."):
-                    st.session_state.current_quiz = generate_quiz(
-                        api_key, 
-                        st.session_state.ppt_text, 
-                        target_concepts=target, 
-                        difficulty=difficulty, 
-                        num_questions=5
-                    )
-                    st.session_state.quiz_submitted = False
-                    st.success("새 문제가 생성되었습니다! 상단의 '📝 문제 풀기' 탭으로 이동해 풀어보세요.")
+            <!-- 탭 2: 학습 분석 및 개념 지도 -->
+            <div id="tab-analysis" class="hidden space-y-6

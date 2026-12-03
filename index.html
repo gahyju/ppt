@@ -5,12 +5,114 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PPT / PDF 맞춤형 학습 튜터</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-    <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 sm:p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+        <h1 class="text-2xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+            🎓 PPT / PDF 맞춤형 문제 생성 & 취약 개념 지도
+        </h1>
+        <p class="text-sm text-slate-500 mb-6">PPT(.pptx)나 PDF(.pdf) 파일을 올리거나 내용을 붙여넣고 맞춤형 문제를 풀어보세요.</p>
+
+        <!-- 설정 및 파일 업로드 영역 -->
+        <div id="setup-section" class="space-y-4 mb-8 p-5 bg-slate-100 rounded-xl">
+            <div>
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                    <label class="text-sm font-semibold text-slate-700">📁 PPT(.pptx) 또는 PDF(.pdf) 파일 업로드</label>
+                    <button type="button" onclick="loadSampleData()" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded font-medium cursor-pointer">
+                        🧪 샘플 데이터 채우기 (테스트용)
+                    </button>
+                </div>
+                <input type="file" id="file-input" accept=".pdf,.pptx,.txt" class="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm mb-2 cursor-pointer" onchange="handleFileUpload(event)">
+                <p id="file-status" class="text-xs font-semibold text-blue-600 mb-2 hidden"></p>
+                
+                <label class="block text-xs font-semibold text-slate-600 mb-1">추출된 텍스트 확인 (직접 수정 및 붙여넣기 가능)</label>
+                <textarea id="ppt-text" rows="6" placeholder="파일을 올리면 내용이 자동으로 추출됩니다. 직접 내용을 붙여넣어도 됩니다." class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-white"></textarea>
+            </div>
+            <button type="button" onclick="startQuiz(5, '보통', null)" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition shadow-sm cursor-pointer">
+                🚀 진단 문제 생성하기
+            </button>
+        </div>
+
+        <!-- 탭 및 콘텐츠 영역 -->
+        <div id="app-content" class="hidden">
+            <div class="flex border-b border-slate-200 mb-6">
+                <button type="button" onclick="switchTab('quiz')" id="tab-quiz-btn" class="py-2 px-4 font-semibold text-blue-600 border-b-2 border-blue-600">📝 문제 풀기</button>
+                <button type="button" onclick="switchTab('analysis')" id="tab-analysis-btn" class="py-2 px-4 font-semibold text-slate-500 hover:text-slate-700">🗺️ 학습 분석 및 개념 지도</button>
+            </div>
+
+            <!-- 탭 1: 문제 풀기 -->
+            <div id="tab-quiz" class="space-y-6">
+                <div id="quiz-container" class="space-y-4"></div>
+                <button type="button" onclick="submitQuiz()" class="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition cursor-pointer">
+                    정답 제출 및 채점하기
+                </button>
+            </div>
+
+            <!-- 탭 2: 학습 분석 및 개념 지도 -->
+            <div id="tab-analysis" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-red-50 border border-red-200 rounded-xl">
+                        <h3 class="font-bold text-red-700 mb-2">🚨 보완이 필요한 약점 개념</h3>
+                        <div id="weak-concepts-list" class="space-y-1 text-sm text-red-900"></div>
+                    </div>
+                    <div class="p-4 bg-green-50 border border-green-200 rounded-xl">
+                        <h3 class="font-bold text-green-700 mb-2">💪 강점 개념</h3>
+                        <div id="strong-concepts-list" class="space-y-1 text-sm text-green-900"></div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                    <h3 class="font-bold text-slate-800 mb-1">🗺️ 누적 오답 개념 지도</h3>
+                    <p class="text-xs text-slate-500 mb-4">오답이 많은 개념일수록 크기가 커지고 붉은색으로 강조됩니다.</p>
+                    <div id="concept-map" class="flex flex-wrap gap-4 items-center justify-center p-6 bg-white rounded-lg border border-slate-200 min-h-[160px]"></div>
+                </div>
+
+                <div class="p-5 bg-blue-50 border border-blue-200 rounded-xl space-y-4">
+                    <h3 class="font-bold text-blue-900">🎯 다음 학습 단계 선택</h3>
+                    <div class="flex gap-6">
+                        <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
+                            <input type="radio" name="next-action" value="summary" checked onchange="toggleActionView()"> 보완할 개념 정리
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer font-medium text-sm text-slate-700">
+                            <input type="radio" name="next-action" value="quiz" onchange="toggleActionView()"> 문제 생성하기
+                        </label>
+                    </div>
+
+                    <div id="action-summary-box">
+                        <button type="button" onclick="generateSummary()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">약점 개념 핵심 요약 보기</button>
+                        <div id="summary-result" class="mt-4 text-slate-700 space-y-2 text-sm bg-white p-4 rounded-lg border border-slate-200 hidden"></div>
+                    </div>
+
+                    <div id="action-quiz-box" class="hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">출제 방향</label>
+                                <select id="focus-type" class="w-full p-2 border border-slate-300 rounded-lg text-sm bg-white">
+                                    <option value="weak">약점인 문제 보완</option>
+                                    <option value="strong">강점인 문제 복습</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">난이도</label>
+                                <select id="difficulty" class="w-full p-2 border border-slate-300 rounded-lg text-sm bg-white">
+                                    <option value="쉬움">쉬움</option>
+                                    <option value="보통" selected>보통</option>
+                                    <option value="어려움">어려움</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" onclick="generateNextQuiz()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold cursor-pointer">맞춤형 문제 생성 시작</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // PDF.js 워커 설정
         if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
         let parsedConcepts = [];
@@ -30,7 +132,7 @@
             statusEl.innerText = "✅ 샘플 데이터가 입력되었습니다. 아래 '진단 문제 생성하기' 버튼을 눌러보세요!";
         }
 
-        // 2. 파일 업로드 처리
+        // 2. 파일 업로드 처리 (PDF 줄바꿈 보존 및 워커 폴백 포함)
         async function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -45,155 +147,37 @@
 
                 if (fileName.endsWith('.pdf')) {
                     if (!window.pdfjsLib) {
-                        throw new Error("PDF 분석기를 불러오지 못했습니다.");
+                        throw new Error("PDF 분석 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
                     }
                     const arrayBuffer = await file.arrayBuffer();
-                    const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
-                    const pdf = await loadingTask.promise;
-                    let fullText = "";
+                    let pdf;
+                    try {
+                        pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    } catch (workerErr) {
+                        // 외부 워커 차단 환경 대비 폴백
+                        pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
+                    }
 
+                    let fullText = "";
                     for (let i = 1; i <= pdf.numPages; i++) {
                         const page = await pdf.getPage(i);
                         const textContent = await page.getTextContent();
-                        const pageText = textContent.items.map(item => item.str).join(" ");
-                        if (pageText.trim()) {
-                            fullText += pageText.trim() + "\n";
-                        }
-                    }
+                        let lastY = null;
+                        let pageLines = [];
+                        let currentLine = "";
 
-                    if (!fullText.trim()) {
-                        statusEl.innerText = "⚠️ 이 PDF는 글자가 없는 '스캔 이미지' 파일입니다. 텍스트를 직접 복사해서 붙여넣어 주세요.";
-                    } else {
-                        textareaEl.value = fullText.trim();
-                        statusEl.innerText = `✅ PDF 텍스트 추출 성공! (총 ${pdf.numPages}페이지)`;
-                    }
+                        for (const item of textContent.items) {
+                            const str = item.str;
+                            if (!str || !str.trim()) continue;
+                            const currentY = item.transform ? item.transform[5] : null;
 
-                } else if (fileName.endsWith('.pptx')) {
-                    if (!window.JSZip) {
-                        throw new Error("PPTX 분석기를 불러오지 못했습니다.");
-                    }
-                    const arrayBuffer = await file.arrayBuffer();
-                    const zip = await window.JSZip.loadAsync(arrayBuffer);
-                    let fullText = "";
-
-                    const slideFiles = Object.keys(zip.files)
-                        .filter(name => name.match(/^ppt\/slides\/slide\d+\.xml$/))
-                        .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
-
-                    for (const slidePath of slideFiles) {
-                        const xmlText = await zip.files[slidePath].async("text");
-                        const parser = new DOMParser();
-                        const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-                        const paragraphs = xmlDoc.getElementsByTagName("a:p");
-
-                        for (let p of paragraphs) {
-                            const texts = p.getElementsByTagName("a:t");
-                            let line = "";
-                            for (let t of texts) {
-                                line += t.textContent;
+                            // Y좌표가 달라지면 줄바꿈으로 인식해 슬라이드 불릿 구조를 유지
+                            if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 5) {
+                                if (currentLine.trim()) pageLines.push(currentLine.trim());
+                                currentLine = str;
+                            } else {
+                                currentLine += (currentLine ? " " : "") + str;
                             }
-                            if (line.trim()) {
-                                fullText += line.trim() + "\n";
-                            }
+                            lastY = currentY;
                         }
-                    }
-
-                    if (!fullText.trim()) {
-                        statusEl.innerText = "⚠️ PPTX 파일 안에 텍스트가 없습니다.";
-                    } else {
-                        textareaEl.value = fullText.trim();
-                        statusEl.innerText = `✅ PPTX 텍스트 추출 성공! (총 ${slideFiles.length}슬라이드)`;
-                    }
-
-                } else if (fileName.endsWith('.txt')) {
-                    const text = await file.text();
-                    textareaEl.value = text;
-                    statusEl.innerText = "✅ 텍스트 파일 로드 완료!";
-                } else {
-                    statusEl.innerText = "⚠️ .pdf, .pptx, .txt 파일만 지원합니다.";
-                }
-            } catch (err) {
-                console.error(err);
-                statusEl.innerText = "❌ 오류 발생: " + err.message;
-            }
-        }
-
-        // 3. 텍스트 파싱
-        function parsePPTText(text) {
-            const rawLines = text.split(/\n+|(?<=[.?!])\s+/).map(l => l.trim()).filter(l => l.length >= 5);
-            const items = [];
-
-            rawLines.forEach((line) => {
-                let match = line.match(/^([^:\-–—]+)[:\-–—]\s*(.+)$/);
-                if (match && match[1].trim().length >= 2 && match[1].trim().length <= 25 && match[2].trim().length >= 4) {
-                    items.push({
-                        concept: match[1].trim().replace(/^[\d\.\-\*\•\(\)\s]+/, ''),
-                        desc: match[2].trim()
-                    });
-                    return;
-                }
-
-                let topicMatch = line.match(/^([가-힣a-zA-Z0-9\s\(\)]{2,18})(?:은|는|이란|란)\s+(.+)$/);
-                if (topicMatch && topicMatch[2].trim().length >= 4) {
-                    items.push({
-                        concept: topicMatch[1].trim().replace(/^[\d\.\-\*\•\(\)\s]+/, ''),
-                        desc: topicMatch[2].trim()
-                    });
-                    return;
-                }
-
-                const words = line.split(/\s+/).map(w => w.replace(/[^가-힣a-zA-Z0-9]/g, '')).filter(w => w.length >= 2);
-                if (words.length >= 2) {
-                    items.push({
-                        concept: words[0],
-                        desc: line
-                    });
-                }
-            });
-
-            const uniqueItems = [];
-            const seenDesc = new Set();
-            for (const item of items) {
-                if (!seenDesc.has(item.desc) && item.concept.length >= 2) {
-                    seenDesc.add(item.desc);
-                    uniqueItems.push(item);
-                }
-            }
-            return uniqueItems;
-        }
-
-        function shuffle(array) {
-            const arr = [...array];
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
-        }
-
-        // 4. 문제 생성 시작
-        function startQuiz(num, difficulty, focusConcepts) {
-            try {
-                const pptText = document.getElementById('ppt-text').value.trim();
-                if (!pptText) {
-                    alert("내용이 비어있습니다. 파일을 올리거나 '샘플 데이터 채우기'를 눌러보세요!");
-                    return;
-                }
-
-                parsedConcepts = parsePPTText(pptText);
-                if (parsedConcepts.length === 0) {
-                    alert("문제를 출제할 수 있는 문장이 부족합니다. 내용을 더 길게 입력해 주세요.");
-                    return;
-                }
-
-                let pool = parsedConcepts;
-                if (focusConcepts && focusConcepts.length > 0) {
-                    const filtered = parsedConcepts.filter(item => focusConcepts.includes(item.concept));
-                    if (filtered.length > 0) pool = filtered;
-                }
-
-                const selectedItems = shuffle(pool).slice(0, Math.min(num, pool.length));
-                const allConcepts = [...new Set(parsedConcepts.map(i => i.concept))];
-
-                currentQuizData = selectedItems.map(item => {
-                    let
+                        if (
